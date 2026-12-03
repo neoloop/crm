@@ -35,7 +35,8 @@
 <h1 id="ttl">Ajouter au CRM SIC</h1>
 <p class="mu sub" id="subj">Chargement…</p>
 <div id="list"></div>
-<p id="typrow" class="mu">Échange à noter : <select id="typ"><option>Visio</option><option>Appel</option><option>Réunion</option><option>Mail</option><option>Note</option></select></p>
+<p id="typrow" class="mu">Échange à noter : <select id="typ"><option>Visio</option><option>Appel</option><option>Réunion</option><option>Mail reçu</option><option>Mail envoyé</option><option>Compte rendu</option><option>Décision</option><option>Note</option></select></p>
+<p id="taskrow" style="display:none"><a class="btn" id="tbtn" style="display:inline-block" target="_blank" rel="noopener" href="#">Créer une tâche pour ce mail</a></p>
 <label class="chk" id="logrow"><input type="checkbox" id="log" checked> Noter ce mail dans l'historique du contact</label>
 <details class="cfg" id="cfg"><summary>Adresse du CRM</summary>
   <p><input id="crm" placeholder="http://10.220.30.115:8095"></p>
@@ -87,6 +88,7 @@
     var isMeeting = item.itemType === 'appointment' || item.itemType === Office.MailboxEnums.ItemType.Appointment;
     $('ttl').textContent = isMeeting ? 'Réunion → CRM SIC' : 'Ajouter au CRM SIC';
     $('logrow').style.display = isMeeting ? 'none' : '';
+    $('taskrow').style.display = 'none';
     if (!draw.t) { draw.t = 1; $('typ').value = isMeeting ? 'Réunion' : 'Visio'; }
     if (!crm) { $('cfg').open = true; $('list').innerHTML = '<p class="mu">Renseigne d\'abord l\'adresse du CRM ci-dessous.</p>'; return; }
     if (isMeeting) return drawMeeting();
@@ -97,6 +99,10 @@
         '<div class="acts"><a class="btn" target="_blank" rel="noopener" href="' + esc(link(p, item)) + '">Ajouter</a>' +
         '<a class="btn alt" data-ex="' + esc(p.email) + '" data-n="' + esc(p.name || '') + '" target="_blank" rel="noopener" href="#">Échange</a></div></div>';
     }).join('') : '<p class="mu">Aucune autre personne dans ce mail.</p>';
+    $('taskrow').style.display = '';
+    var first = list[0];
+    $('tbtn').href = crm + '/#/tache?email=' + encodeURIComponent(first ? first.email : '') + '&sujet=' + encodeURIComponent(item.subject && typeof item.subject === 'string' ? item.subject : '');
+    getVal(item.subject, function (sj) { $('tbtn').href = crm + '/#/tache?email=' + encodeURIComponent(first ? first.email : '') + '&sujet=' + encodeURIComponent(sj || ''); });
     var d0 = (item.dateTimeCreated ? new Date(item.dateTimeCreated) : new Date()).toISOString().slice(0, 10);
     [].forEach.call($('list').querySelectorAll('a[data-ex]'), function (a) {
       var go = function () { a.href = exLink([[a.getAttribute('data-ex'), a.getAttribute('data-n')]], item.subject || '', d0); };
