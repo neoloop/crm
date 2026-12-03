@@ -66,12 +66,13 @@
   function link(p, item) {
     var u = crm + '/#/ajout?email=' + encodeURIComponent(p.email) + '&nom=' + encodeURIComponent(p.name);
     if ($('log').checked) u += '&sujet=' + encodeURIComponent(item.subject || '') + '&date=' + encodeURIComponent((item.dateTimeCreated ? new Date(item.dateTimeCreated) : new Date()).toISOString().slice(0, 10));
-    return u;
+    return u + ctxPart();
   }
   function exLink(arr, subject, date) {
-    return crm + '/#/reunion?type=' + encodeURIComponent($('typ').value) + '&sujet=' + encodeURIComponent(subject || '') + '&date=' + encodeURIComponent(date) + '&a=' + encodeURIComponent(JSON.stringify(arr));
+    return crm + '/#/reunion?type=' + encodeURIComponent($('typ').value) + '&sujet=' + encodeURIComponent(subject || '') + '&date=' + encodeURIComponent(date) + '&a=' + encodeURIComponent(JSON.stringify(arr)) + ctxPart();
   }
-  var item = null;
+  var item = null, ctx = '';
+  function ctxPart() { return ctx ? '&ctx=' + encodeURIComponent(ctx) : ''; }
   // lit un champ de participants : tableau (lecture) ou objet à getAsync (rédaction)
   function getList(field, cb) {
     if (field && typeof field.getAsync === 'function') field.getAsync(function (r) { cb(r.status === Office.AsyncResultStatus.Succeeded ? r.value : []); });
@@ -130,7 +131,17 @@
   }
   $('log').addEventListener('change', draw);
   $('typ').addEventListener('change', draw);
-  function load() { item = Office.context.mailbox.item; draw(); }
+  function load() {
+    item = Office.context.mailbox.item; ctx = ''; draw();
+    try {
+      item.body.getAsync(Office.CoercionType.Text, function (r) {
+        if (r.status !== Office.AsyncResultStatus.Succeeded) return;
+        getVal(item.subject, function (sj) {
+          ctx = ((sj || '') + ' . ' + String(r.value || '').replace(/\s+/g, ' ')).slice(0, 1200); draw();
+        });
+      });
+    } catch (e) {}
+  }
   Office.onReady(function () {
     load();
     if (Office.context.mailbox.addHandlerAsync) Office.context.mailbox.addHandlerAsync(Office.EventType.ItemChanged, load);
